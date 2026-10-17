@@ -843,7 +843,7 @@ export interface components {
             runtimeMillis?: number;
             /** @description Variable a generated rule was expanded for (null otherwise) */
             expandedFor?: string;
-            /** @description Why the rule was not executed (null when EXECUTED) */
+            /** @description Why the rule was not executed; for an EXECUTED rule, the check levels that were skipped (null when every level ran) */
             notExecutedReason?: string;
             /** @description Rule description (null when the rule carries none) */
             description?: string;
