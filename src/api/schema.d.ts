@@ -677,7 +677,7 @@ export interface components {
             /** @description Rule description (may be null) */
             description?: string;
         };
-        /** @description Rules and use cases for a standard + version */
+        /** @description Rules and use cases for one rule package */
         RuleOptions: {
             /** @description CORE rules in the matching pack (id + description) */
             rules?: components["schemas"]["RuleOption"][];
@@ -1839,7 +1839,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Run did not succeed */
+            /** @description Run did not succeed, or has no v2 report */
             409: {
                 headers: {
                     [name: string]: unknown;
