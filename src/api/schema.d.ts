@@ -63,7 +63,7 @@ export interface paths {
         put?: never;
         /**
          * Stage a file into a session by URL
-         * @description The server downloads the http/https URL into the session under the given bare filename (derived from the URL path when omitted). Bounded by corej.sessions.max-download-bytes and corej.sessions.download-timeout; the JVM's global proxy system properties apply. A name may be staged at most once per session.
+         * @description The server downloads the http/https URL into the session under the given bare filename (derived from the URL path when omitted). Bounded by corej.sessions.max-download-bytes, by corej.sessions.download-timeout (the connect, the response headers, and the longest the body may go without a byte) and by corej.sessions.download-max-duration (the whole body); the JVM's global proxy system properties apply. A name may be staged at most once per session.
          */
         post: operations["uploadFromUrl"];
         delete?: never;
