@@ -499,7 +499,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a check run and its report
-         * @description Rejected (409) while the run is PENDING or RUNNING — cancel it first.
+         * @description Rejected (409) while the run is PENDING or RUNNING — cancel it and wait for a terminal status (GET /api/checks/{id}/status?waitSeconds=…): a cancelled running run stays RUNNING until the engine's next cancellation check.
          */
         delete: operations["delete_1"];
         options?: never;
