@@ -165,7 +165,7 @@ export interface paths {
         };
         /**
          * The metadata store's codetables part
-         * @description G-350 V1: whether the store the runs read holds the CDISC codetables (SEEDED), lacks them (NOT_SEEDED) or holds a part an older reader wrote (OUTDATED): the codetable rules SKIP with "re-seed" until the store is seeded with corej.cache-seed.codetables-dir. UNKNOWN when no store is configured.
+         * @description G-350 V1: whether the store the runs read holds the CDISC codetables (SEEDED), lacks them (NOT_SEEDED) or holds a part an older reader wrote (OUTDATED): the codetable rules SKIP with "re-seed" until the store is seeded with corej.cache-seed.codetables-dir (start-up seeding needs corej.cache-seed.enabled=true). UNKNOWN when no store is configured, or when the configured store file does not exist (the line says which).
          */
         get: operations["storeStatus"];
         put?: never;
@@ -666,7 +666,7 @@ export interface components {
         /** @description The metadata store's codetables part (G-350) */
         StoreStatus: {
             /**
-             * @description SEEDED, NOT_SEEDED (re-seed with corej.cache-seed.codetables-dir and corej.cache-seed.refresh=true), OUTDATED (an older reader wrote it: re-seed) or UNKNOWN (no store configured)
+             * @description SEEDED, NOT_SEEDED (re-seed with corej.cache-seed.codetables-dir and corej.cache-seed.refresh=true), OUTDATED (an older reader wrote it: re-seed) or UNKNOWN (no store configured, or the configured store file does not exist)
              * @enum {string}
              */
             codetables?: "SEEDED" | "NOT_SEEDED" | "OUTDATED" | "UNKNOWN";
