@@ -156,6 +156,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meta/store-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The metadata store's codetables part
+         * @description G-350 V1: whether the store the runs read holds the CDISC codetables (SEEDED), lacks them (NOT_SEEDED) or holds a part an older reader wrote (OUTDATED): the codetable rules SKIP with "re-seed" until the store is seeded with corej.cache-seed.codetables-dir. UNKNOWN when no store is configured.
+         */
+        get: operations["storeStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/meta/run-options": {
         parameters: {
             query?: never;
@@ -643,6 +663,23 @@ export interface components {
              */
             defineVersion?: string;
         };
+        /** @description The metadata store's codetables part (G-350) */
+        StoreStatus: {
+            /**
+             * @description SEEDED, NOT_SEEDED (re-seed with corej.cache-seed.codetables-dir and corej.cache-seed.refresh=true), OUTDATED (an older reader wrote it: re-seed) or UNKNOWN (no store configured)
+             * @enum {string}
+             */
+            codetables?: "SEEDED" | "NOT_SEEDED" | "OUTDATED" | "UNKNOWN";
+            /** @description the seeded editions, <ID>@<yyyy-MM-dd> */
+            editions?: string[];
+            /**
+             * Format: int32
+             * @description the reader revision that wrote the part, 0 without one
+             */
+            readerRevision?: number;
+            /** @description the human-readable status line */
+            line?: string;
+        };
         /** @description A selectable rule package */
         PackageOption: {
             /** @description Short name to pass as rulesPackages, e.g. cdisc-sdtmig-3-4 */
@@ -1039,6 +1076,10 @@ export interface components {
             loincVersion?: string;
             /** @description Neoplasm dictionary version the run used, if any */
             neoplasmVersion?: string;
+            /** @description HGNC dictionary version the run used, if any (G-355: the newest date_modified in the HGNC file) */
+            hgncVersion?: string;
+            /** @description Present only when a codetable rule SKIPPED because the metadata store's codetables are not seeded or outdated, or hold no edition in force (G-350 V3): names the state and the remedy, re-seed with the codetables folder */
+            codetables?: string;
         };
         /** @description Downloadable artifacts of a run */
         RunArtifacts: {
@@ -1440,6 +1481,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    storeStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StoreStatus"];
+                };
             };
         };
     };
