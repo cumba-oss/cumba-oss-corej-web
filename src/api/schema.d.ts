@@ -165,7 +165,7 @@ export interface paths {
         };
         /**
          * The metadata store's codetables part
-         * @description G-350 V1: whether the store the runs read holds the CDISC codetables (SEEDED), lacks them (NOT_SEEDED) or holds a part an older reader wrote (OUTDATED): the codetable rules SKIP with "re-seed" until the store is seeded with corej.cache-seed.codetables-dir (start-up seeding needs corej.cache-seed.enabled=true). UNKNOWN when no store is configured, or when the configured store file does not exist (the line says which).
+         * @description G-350 V1: whether the store the runs read holds the CDISC codetables (SEEDED), lacks them (NOT_SEEDED) or holds a part an older reader wrote (OUTDATED): the codetable rules SKIP with "re-seed" until the store is seeded with corej.cache-seed.codetables-dir (start-up seeding needs corej.cache-seed.enabled=true). NOT_SEEDED also when a newer build wrote the part: this build does not read it and leaves it alone (readerRevision and the line name that build's reader revision; the rules SKIP saying so). UNKNOWN when no store is configured, or when the configured store file does not exist (the line says which).
          */
         get: operations["storeStatus"];
         put?: never;
@@ -666,7 +666,7 @@ export interface components {
         /** @description The metadata store's codetables part (G-350) */
         StoreStatus: {
             /**
-             * @description SEEDED, NOT_SEEDED (re-seed with corej.cache-seed.codetables-dir and corej.cache-seed.refresh=true), OUTDATED (an older reader wrote it: re-seed) or UNKNOWN (no store configured, or the configured store file does not exist)
+             * @description SEEDED, NOT_SEEDED (no part: re-seed with corej.cache-seed.codetables-dir and corej.cache-seed.refresh=true; or a part a newer build wrote, which this build does not read and leaves alone), OUTDATED (an older reader wrote it: re-seed) or UNKNOWN (no store configured, or the configured store file does not exist)
              * @enum {string}
              */
             codetables?: "SEEDED" | "NOT_SEEDED" | "OUTDATED" | "UNKNOWN";
@@ -1078,7 +1078,7 @@ export interface components {
             neoplasmVersion?: string;
             /** @description HGNC dictionary version the run used, if any (G-355: the newest date_modified in the HGNC file) */
             hgncVersion?: string;
-            /** @description Present only when a codetable rule SKIPPED because the metadata store's codetables are not seeded or outdated, or hold no edition in force (G-350 V3): names the state and the remedy, re-seed with the codetables folder */
+            /** @description Present only when a codetable rule SKIPPED because the metadata store's codetables are not seeded or outdated, or hold no edition in force (G-350 V3): names the state and the remedy, re-seed with the codetables folder; or were written by a newer build ("... written by a newer build (reader revision n > m)"), which this build does not read */
             codetables?: string;
         };
         /** @description Downloadable artifacts of a run */
