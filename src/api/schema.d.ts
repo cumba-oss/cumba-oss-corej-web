@@ -611,6 +611,15 @@ export interface components {
             severityThreshold?: "Reject" | "Error" | "Warning" | "Info";
             /** @description Rule packages to run, by short name (e.g. cdisc-adamig-1-3 for rules-cdisc-adamig-1-3.json). REQUIRED unless 'rulesFilenames' names uploaded rule files instead; the two are unioned. The selected packages declare the CDISC Library standards the run resolves metadata against, which is why this replaced the removed 'standard' and 'version' fields. */
             rulesPackages: string[];
+            /** @description The study's declared collected-date convention (optional): month names in the local language and further collected layouts, read beside DD-MON-YYYY and the English month abbreviations. Null (the default) reads the house convention only. */
+            collectedDates?: components["schemas"]["CollectedDateDeclaration"];
+        };
+        /** @description The study's declared collected-date convention, read beside the house convention (DD-MON-YYYY, English month abbreviations) by date(x, format=...), the date predicates' format= and date_from_parts. Absent: the house convention only. A value two of the run's layouts read as two different dates is unreadable. */
+        CollectedDateDeclaration: {
+            /** @description Month-name tables in the local language: each exactly 12 names, January first, read in any letter case beside JAN..DEC (e.g. ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"]). A name naming two months, or holding a digit, a space, ':', '-', '/' or '.', is rejected with 400. */
+            monthNames?: string[][];
+            /** @description Collected layouts: DD, MM or MON, and YYYY, each once in any order between two separators of '-', '/' or '.' (e.g. DD.MM.YYYY, YYYY/MM/DD, MON/DD/YYYY). Any other spelling is rejected with 400. */
+            layouts?: string[];
         };
         /** @description Identifier of a newly started check run */
         StartCheckResponse: {
