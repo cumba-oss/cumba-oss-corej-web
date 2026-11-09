@@ -289,6 +289,43 @@ describe("ResultsView", () => {
     expect(within(dialog).getByRole("cell", { name: "1.50 s" })).toBeInTheDocument();
   });
 
+  // PLAN-feature-remote-collected-date-convention CDC-T23 (confirmation look L-e): an object in
+  // the run's configuration (collectedDates) shows its JSON text, never "[object Object]"; a
+  // list of scalars still reads "a, b".
+  it("shows an object in the log overlay's configuration as its JSON text", async () => {
+    const collectedDates = {
+      monthNames: [
+        ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"],
+      ],
+      unknownTokens: { day: ["UN"] },
+    };
+    server.use(
+      http.get("*/api/checks/:id/log", () =>
+        HttpResponse.json({
+          runId: "run-1",
+          status: "SUCCEEDED",
+          configuration: {
+            rulesPackages: ["cdisc-sdtmig-3-4", "cdisc-cdashig-2-3"],
+            collectedDates,
+            datasetDomains: ["AE_EXPORT=AE"],
+          },
+          domains: [],
+          files: [],
+          logLines: [],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ResultsView checkRunId="run-1" status="SUCCEEDED" />);
+    await user.click(await screen.findByRole("button", { name: "View log" }));
+    const dialog = await screen.findByRole("dialog");
+    const row = (key: string) => within(dialog).getByText(key).closest("tr");
+    expect(row("collectedDates")).toHaveTextContent(JSON.stringify(collectedDates));
+    expect(row("rulesPackages")).toHaveTextContent("cdisc-sdtmig-3-4, cdisc-cdashig-2-3");
+    expect(row("datasetDomains")).toHaveTextContent("AE_EXPORT=AE");
+    expect(within(dialog).queryByText(/\[object Object\]/)).not.toBeInTheDocument();
+  });
+
   it("opens the rule-definition overlay with JSON / YAML tabs when a rule id is clicked", async () => {
     const user = userEvent.setup();
     renderWithProviders(<ResultsView checkRunId="run-1" status="SUCCEEDED" />);

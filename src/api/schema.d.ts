@@ -223,7 +223,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Return service name and version */
+        /** Return service name, version and capabilities */
         get: operations["info"];
         put?: never;
         post?: never;
@@ -611,8 +611,12 @@ export interface components {
             severityThreshold?: "Reject" | "Error" | "Warning" | "Info";
             /** @description Rule packages to run, by short name (e.g. cdisc-adamig-1-3 for rules-cdisc-adamig-1-3.json). REQUIRED unless 'rulesFilenames' names uploaded rule files instead; the two are unioned. The selected packages declare the CDISC Library standards the run resolves metadata against, which is why this replaced the removed 'standard' and 'version' fields. */
             rulesPackages: string[];
-            /** @description The study's declared collected-date convention (optional): month names in the local language and further collected layouts, read beside DD-MON-YYYY and the English month abbreviations. Null (the default) reads the house convention only. */
+            /** @description The study's declared collected-date convention (optional): month names in the local language and further collected layouts, read beside DD-MON-YYYY and the English month abbreviations, and the unknown-part tokens. Null (the default) reads the house convention only. */
             collectedDates?: components["schemas"]["CollectedDateDeclaration"];
+            /** @description Dataset domain declarations (optional), each NAME=DOMAIN (e.g. AE_EXPORT=AE): the dataset NAME - a member name, case-blind, with or without its file extension - is a DOMAIN dataset for every rule when it carries no DOMAIN column and the define declares none. A dataset declared twice with two domains, a blank name or a blank domain is rejected with 400. Empty or absent declares none. */
+            datasetDomains?: string[];
+            /** @description Declared CDASHIG scenarios (optional), each NAME=DOMAIN:SCENARIO, split at the first ':' (e.g. LB=LB:Central Processing): the dataset NAME is placed in the bound CDASHIG's scenario of that exact, case-sensitive name before any inference from its columns. A dataset declared twice with two scenarios, or a declaration without '=' or ':' or with a blank part, is rejected with 400; a scenario the run's CDASHIG lacks, a domain other than the dataset's, or a run that binds no CDASHIG fails the run. Empty or absent declares none. */
+            cdashScenarios?: string[];
         };
         /** @description The study's declared collected-date convention, read beside the house convention (DD-MON-YYYY, English month abbreviations) by date(x, format=...), the date predicates' format= and date_from_parts. Absent: the house convention only. A value two of the run's layouts read as two different dates is unreadable. */
         CollectedDateDeclaration: {
@@ -620,6 +624,10 @@ export interface components {
             monthNames?: string[][];
             /** @description Collected layouts: DD, MM or MON, and YYYY, each once in any order between two separators of '-', '/' or '.' (e.g. DD.MM.YYYY, YYYY/MM/DD, MON/DD/YYYY). Any other spelling is rejected with 400. */
             layouts?: string[];
+            /** @description Unknown-part tokens: day, month or year (in any letter case) to the tokens that write an unknown part of a collected date (e.g. {"day": ["UN"], "year": ["UNK", "UNKN"]}), read case-insensitively. A part named replaces its defaults (day UN, UNK; month UN, UNK; year UNK, UNKN), an empty list leaves it without an unknown token, a part not named keeps its defaults. Another part, two keys naming one part, or a token holding '-', a space, ':' or a separator of a declared layout is rejected with 400. */
+            unknownTokens?: {
+                [key: string]: string[];
+            };
         };
         /** @description Identifier of a newly started check run */
         StartCheckResponse: {
@@ -733,6 +741,8 @@ export interface components {
         Info: {
             service?: string;
             version?: string;
+            /** @description The check-run request keys this server reads (dotted for a key inside another), so a client can refuse a server that would ignore one. */
+            capabilities?: string[];
         };
         /** @description Status and progress of a check run */
         CheckStatusResponse: {

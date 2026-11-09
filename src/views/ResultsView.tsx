@@ -258,13 +258,26 @@ function saveBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+/**
+ * A configuration value as overlay text: a list of scalars joined by ", ", any other object
+ * (collectedDates, a list holding a list) as its JSON text, a scalar as itself — never
+ * "[object Object]" (PLAN-feature-remote-collected-date-convention, confirmation look L-e).
+ */
+function configText(value: unknown): string {
+  if (Array.isArray(value) && value.every((item) => item === null || typeof item !== "object")) {
+    return value.join(", ");
+  }
+  if (typeof value === "object" && value !== null) return JSON.stringify(value);
+  return String(value);
+}
+
 /** Non-empty configuration fields as label/value pairs for the log overlay. */
 function configEntries(config: RunLogT["configuration"]): Array<[string, string]> {
   if (!config) return [];
   const out: Array<[string, string]> = [];
   for (const [key, value] of Object.entries(config)) {
     if (value === undefined || value === null) continue;
-    const text = Array.isArray(value) ? value.join(", ") : String(value);
+    const text = configText(value);
     if (text === "") continue;
     out.push([key, text]);
   }
