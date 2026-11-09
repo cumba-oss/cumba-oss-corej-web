@@ -779,6 +779,11 @@ export interface components {
             findingCount?: number;
             /** @description Failure detail (only when FAILED) */
             message?: string;
+            /**
+             * @description Why the run failed (only when FAILED): INPUT = a failure a local run reports as exit 2 (the run's input or options, or what they name on this server, such as a CT package its metadata store lacks; the CLI exits 2), EXECUTION = the run broke (the CLI exits 1)
+             * @enum {string}
+             */
+            failureKind?: "INPUT" | "EXECUTION";
             /** @description Creation time (ISO-8601) */
             createdAt?: string;
             /** @description Start time (ISO-8601), null while PENDING */
@@ -938,6 +943,11 @@ export interface components {
             totalFindings?: number;
             /** @description Failure detail when the run failed */
             failureMessage?: string;
+            /**
+             * @description Why the run failed (only when FAILED): INPUT = a failure a local run reports as exit 2, EXECUTION = the run broke
+             * @enum {string}
+             */
+            failureKind?: "INPUT" | "EXECUTION";
             /** @description Run-relevant engine log lines (level-prefixed), in order */
             logLines?: string[];
         };
