@@ -1,5 +1,6 @@
 # CI runtime image for the coreJ validator SPA (PLAN-ci-snapshots-and-container-images D5, D6):
-# nginx + docker/nginx.conf + docker/25-cumba-brand.sh + the built dist. nginx serves the SPA
+# nginx + docker/nginx.conf + docker/20-cumba-upstream.sh + docker/25-cumba-brand.sh + the built
+# dist. nginx serves the SPA
 # and proxies /api (and the OpenAPI paths) to corej-rest, so the browser sees ONE origin — the
 # SPA's API client is same-origin (src/api/client.ts). No Node: the SPA was built once by the
 # workflow's build job, and the image carries the same bytes as the release zip.
@@ -18,23 +19,30 @@
 # build arg NGINX_IMAGE; CI keeps the default, Docker Hub's nginx:1.27-alpine. Ported from
 # cumba-oss-corej-rule-editor-web's Dockerfile.runtime — keep the two in step.
 #
-# The upstream: API_UPSTREAM (host:port, default the compose service corej-rest:8080), as a
-# build arg or in the container's environment. The brand (PLAN-web-branding-and-theme):
+# The upstream: API_UPSTREAM_URL=http(s)://host[:port] (default http://corej-rest:8080, the compose
+# service), as a build arg or in the container's environment; an https upstream's certificate is
+# verified against API_UPSTREAM_CA_FILE (default: the image's system bundle).
+# docker/20-cumba-upstream.sh refuses a malformed value — and the old API_UPSTREAM — at start-up
+# (PLAN-oss-deploy-compose §2.3; docker/DOCKER.md). The brand (PLAN-web-branding-and-theme):
 # BRAND=<name> selects the folder under /usr/share/nginx/html/brands/ that nginx serves as
 # /brand/ (default neutral; p300 ships too); docker/25-cumba-brand.sh refuses to start on an
 # unknown name, naming the available ones.
 ARG NGINX_IMAGE=nginx:1.27-alpine
 FROM ${NGINX_IMAGE}
 
-ARG API_UPSTREAM=corej-rest:8080
+ARG API_UPSTREAM_URL=http://corej-rest:8080
 COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
 # The official image renders /etc/nginx/templates/*.template with envsubst at start-up,
 # substituting only the variables named in NGINX_ENVSUBST_FILTER (nginx's own $vars survive).
-ENV API_UPSTREAM=${API_UPSTREAM} \
+ENV API_UPSTREAM_URL=${API_UPSTREAM_URL} \
+    API_UPSTREAM_CA_FILE=/etc/ssl/certs/ca-certificates.crt \
     BRAND=neutral \
-    NGINX_ENVSUBST_FILTER="API_UPSTREAM|BRAND"
+    NGINX_ENVSUBST_FILTER="API_UPSTREAM_URL|API_UPSTREAM_CA_FILE|BRAND"
 # ⚠ --chmod=0755 is load-bearing: the entrypoint IGNORES a non-executable script ("Ignoring …
-# not executable"), and an unchecked unknown BRAND would then 404 /brand/brand.css with no error.
+# not executable"), and an unchecked unknown BRAND would then 404 /brand/brand.css with no error;
+# an unchecked API_UPSTREAM_URL with a path would silently strip /api. 20 runs before the image's
+# 20-envsubst-on-templates.sh (the values are checked before the render), 25 after it.
+COPY --chmod=0755 docker/20-cumba-upstream.sh /docker-entrypoint.d/20-cumba-upstream.sh
 COPY --chmod=0755 docker/25-cumba-brand.sh /docker-entrypoint.d/25-cumba-brand.sh
 COPY image-ctx/corej-web/ /usr/share/nginx/html/
 EXPOSE 80

@@ -62,8 +62,9 @@ services:
     depends_on:
       - corej-rest
     environment:
-      # The compose service above; the image's default is the same.
-      API_UPSTREAM: corej-rest:8080
+      # The compose service above; the image's default is the same (renamed from API_UPSTREAM,
+      # which the image now refuses: docker/DOCKER.md, "The upstream").
+      API_UPSTREAM_URL: http://corej-rest:8080
       # The look (PLAN-web-branding-and-theme): neutral by default, p300 ships too; a brand of
       # your own is mounted at /usr/share/nginx/html/brands/<name> (docker/DOCKER.md). An
       # unknown name stops the container at start-up, naming the available ones.

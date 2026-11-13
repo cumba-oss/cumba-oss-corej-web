@@ -62,6 +62,32 @@ dataset upload:
 The SPA's own responses carry a `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and
 `frame-ancestors 'none'`.
 
+## The upstream — `API_UPSTREAM_URL`
+
+nginx proxies `/api`, `/v3/api-docs` and `/swagger-ui*` to `API_UPSTREAM_URL`,
+`http(s)://host[:port]` (default `http://corej-rest:8080`, the compose service):
+
+- **`http`** to a corej-rest beside nginx.
+- **`https`** to a corej-rest on **another host**, behind a TLS-terminating proxy of its own (the
+  corej-rest image speaks plain HTTP). nginx sends the upstream's name as SNI and as `Host`, so
+  that proxy serves the API as an ordinary named site — use a **DNS name** the certificate names,
+  not an IP address; the browser's host travels in `X-Forwarded-Host`. The certificate is
+  verified against `API_UPSTREAM_CA_FILE` (default `/etc/ssl/certs/ca-certificates.crt`, the
+  system bundle); for a self-signed or private-CA certificate, mount it and point
+  `API_UPSTREAM_CA_FILE` at it. nginx resolves the name once, at start: a changed address of the
+  rest host needs a restart of `corej-web`. The deploy repo's `corej-web/compose.remote-rest.yaml`
+  runs this shape.
+
+[`20-cumba-upstream.sh`](20-cumba-upstream.sh) stops the container at start-up on a value nginx
+would proxy wrongly: a scheme other than `http` / `https`, a missing host, **any path** — even a
+trailing `/`, which would make nginx replace the `/api` prefix — a query, an empty or relative
+`API_UPSTREAM_CA_FILE` (whatever the scheme), and for `https` a CA file that does not exist.
+
+⚑ **Renamed:** up to `v0.1.3` the image read `API_UPSTREAM=host:port`. It is now
+`API_UPSTREAM_URL` with the scheme (`API_UPSTREAM=corej-rest:8080` →
+`API_UPSTREAM_URL=http://corej-rest:8080`); a leftover `API_UPSTREAM` stops the container with a
+message naming the new variable, so nothing proxies to the default silently.
+
 ## The brand
 
 `BRAND=<name>` in the environment of `corej-web` selects the look (`neutral` by default, `p300`
@@ -96,10 +122,12 @@ Docker, `npm run dev` proxies `/api` to a corej-rest on `:8080` (`vite.config.ts
 
 ## Troubleshooting
 
-| symptom                                                   | cause                                                                                              |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `toomanyrequests` from Docker Hub                         | the anonymous pull rate limit — `docker login` with any Docker Hub account                         |
-| `manifest unknown` for `latest`                           | no release has been tagged yet — `COREJ_REST_TAG` / `COREJ_WEB_TAG` = each repo's `X.Y.Z-SNAPSHOT` |
-| `413 Request Entity Too Large` on an upload               | the file is above nginx's 512m — raise `client_max_body_size` and corej-rest's limit together      |
-| `cumba brand: BRAND="…" has no …/brand.css; available: …` | a typo in `BRAND`, or a mounted brand without `brand.css`                                          |
-| `502 Bad Gateway` on `/api/…` right after `up`            | corej-rest is still starting (its healthcheck allows 60 s) — `docker compose logs -f corej-rest`   |
+| symptom                                                   | cause                                                                                                                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toomanyrequests` from Docker Hub                         | the anonymous pull rate limit — `docker login` with any Docker Hub account                                                                                                      |
+| `manifest unknown` for `latest`                           | no release has been tagged yet — `COREJ_REST_TAG` / `COREJ_WEB_TAG` = each repo's `X.Y.Z-SNAPSHOT`                                                                              |
+| `413 Request Entity Too Large` on an upload               | the file is above nginx's 512m — raise `client_max_body_size` and corej-rest's limit together                                                                                   |
+| `cumba brand: BRAND="…" has no …/brand.css; available: …` | a typo in `BRAND`, or a mounted brand without `brand.css`                                                                                                                       |
+| `502 Bad Gateway` on `/api/…` right after `up`            | corej-rest is still starting (its healthcheck allows 60 s) — `docker compose logs -f corej-rest`                                                                                |
+| `cumba upstream: …` and `corej-web` exits                 | `API_UPSTREAM_URL` / `API_UPSTREAM_CA_FILE` refused at start-up (above), or a leftover `API_UPSTREAM` — rename it                                                               |
+| `502 Bad Gateway` on `/api/…` with an `https` upstream    | nginx could not verify the rest host's certificate (`upstream SSL certificate verify error` in its log): wrong `API_UPSTREAM_CA_FILE`, or a name the certificate does not carry |
