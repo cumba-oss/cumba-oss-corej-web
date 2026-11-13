@@ -170,7 +170,9 @@ inside the image build.
 | a push to main | `X.Y.Z-SNAPSHOT`, the pom's `<revision>` (moves with main), and `sha-<short commit>` (immutable) |
 
 The pair with `corej-rest` (one origin, `/api` proxied, a 512 MB upload limit equal to
-corej-rest's): [`docker-compose.yml`](docker-compose.yml) and [`docker/DOCKER.md`](docker/DOCKER.md).
+corej-rest's): the deploy repo
+[`cumba-oss-corej-deploy`](https://github.com/cumba-oss/cumba-oss-corej-deploy) (`corej-web/`)
+and [`docker/DOCKER.md`](docker/DOCKER.md).
 
 ## Branding and the light/dark switch
 
