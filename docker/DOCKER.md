@@ -103,17 +103,22 @@ sends no credentials. Every other deployment leaves `API_BASE_URL` empty, the de
 - `API_UPSTREAM_URL=https://corej-api.example.com` — **required** with `API_BASE_URL`: `/api` on
   the SPA's origin keeps working as a fallback through nginx (_The upstream_ above, CA file
   included), and the image default `http://corej-rest:8080` names a compose service a split
-  deployment has not got — nginx would not start. The script refuses anything but `https://`
-  here.
+  deployment has not got — nginx would not start. The script refuses that default, and anything
+  but `https://` — plain `http://` only beside a plain-http `localhost` / `127.0.0.1`
+  `API_BASE_URL`, the local split test (e.g. `http://host.docker.internal:<port>`).
 
 corej-rest, behind its own TLS proxy:
 
 - `COREJ_CORS_ALLOWEDORIGINS=https://corej.example.com` — the SPA's origin, exactly (several:
   comma-separated). corej-rest then answers that origin's preflight and requests on `/api/**`
   (GET, POST, PATCH, DELETE; no credentials). Empty — the default — registers no CORS at all.
-- ⚠ The `/api` **fallback** needs the SPA's origin in that list too: corej-rest trusts no forwarded
-  header, so a fallback POST carrying `Origin: https://corej.example.com` is a cross-origin request
-  to it, refused (`403 Invalid CORS request`) without the entry.
+- ⚠ **Every browser origin that reaches corej-rest through a proxy must be listed — the API's own
+  public origin included if Swagger UI is used.** Set, the list covers all of `/api/**`, and
+  corej-rest trusts no forwarded header: behind its TLS proxy every browser origin is foreign to it,
+  so a POST, PATCH or DELETE from an unlisted one is refused (`403 Invalid CORS request`). That
+  includes the `/api` **fallback** (it carries `Origin: https://corej.example.com`, already listed
+  above) and Swagger UI on `https://corej-api.example.com`:
+  `COREJ_CORS_ALLOWEDORIGINS=https://corej.example.com,https://corej-api.example.com`.
 
 The deploy repo's `corej-web/compose.split-origin.yaml` and its README walk through the shape.
 
