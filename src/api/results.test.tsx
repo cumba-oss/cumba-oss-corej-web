@@ -85,6 +85,15 @@ describe("results helpers", () => {
     expect(res.data?.[0].status).toBe("SOME_ISSUES");
   });
 
+  it("rules passes the v2 rule metadata through (PLAN-feature-rest-report-surface RS2)", async () => {
+    const res = await rules("c-1");
+    expect(res.data?.[0]).toMatchObject({
+      pmdaRuleId: "SD0083",
+      severity: "Error",
+      relrecKey: "STUDYID, USUBJID, RELID",
+    });
+  });
+
   it("rules maps a 409 to a problem", async () => {
     server.use(
       http.get("/api/checks/:id/rules", () =>

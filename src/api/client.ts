@@ -1,17 +1,55 @@
 import createClient, { type Client } from "openapi-fetch";
 import type { paths } from "./schema";
 
-/**
- * Same-origin base URL for every request. In dev the Vite server proxies
- * `/api` → the REST app; in prod the SPA is served from the REST jar's
- * `static/` on the same origin. We resolve to the absolute window origin
- * (rather than a bare "/") because openapi-fetch builds requests with the
- * WHATWG URL constructor, which rejects a relative base.
- */
-function resolveBaseUrl(): string {
+/** This page's origin (jsdom and a non-browser caller: `http://localhost`). */
+function pageOrigin(): string {
   return typeof window !== "undefined" && window.location?.origin
     ? window.location.origin
     : "http://localhost";
+}
+
+/**
+ * The API's origin from the deployment's runtime configuration (`public/config.js`, rewritten by
+ * the nginx image from `API_BASE_URL`; PLAN-feature-rest-report-surface.md RS4, the rule editor's
+ * SO1), or `null` when it names none — empty, absent, or not an http(s) URL. Only the origin is
+ * taken: the API lives under `/api` of it. A set value that is unusable (one the browser's URL
+ * parser refuses although the image let it through, e.g. `https://1.2.3.4.5`) falls back to this
+ * page's origin with a console warning, so the operator's mistake is visible.
+ */
+function configuredOrigin(): string | null {
+  const value: unknown =
+    typeof window !== "undefined" ? window.__CUMBA_COREJ_CONFIG__?.apiBaseUrl : undefined;
+  if (value === undefined || value === "") return null;
+  try {
+    if (typeof value === "string") {
+      const url = new URL(value);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.origin;
+    }
+  } catch {
+    // reported below
+  }
+  console.warn(
+    `config.js: apiBaseUrl ${JSON.stringify(value)} is not an http(s) URL; the API is taken from this page's origin`,
+  );
+  return null;
+}
+
+/**
+ * The base URL of every request: the configured API origin, else this page's origin. The usual
+ * shapes are same-origin — in dev the Vite server proxies `/api` → the REST app; in prod nginx
+ * proxies `/api`, or the SPA is served from the REST jar's `static/`. The split shape (SPA and API
+ * at origins of their own) names the API's origin in `config.js`; corej-rest then lists the SPA's
+ * origin in `corej.cors.allowed-origins`. We resolve to an absolute origin (never a bare "/")
+ * because openapi-fetch builds requests with the WHATWG URL constructor, which rejects a relative
+ * base.
+ *
+ * ⛔ No `credentials: "include"`, cross-origin either (PLAN-feature-rest-report-surface CL-O13-P5b
+ * M3): corej-rest carries no cookie and sends no `Access-Control-Allow-Credentials`, so a
+ * credentialed cross-origin request would be blocked by the browser. fetch's default
+ * (`same-origin`) sends nothing cross-origin.
+ */
+function resolveBaseUrl(): string {
+  return configuredOrigin() ?? pageOrigin();
 }
 
 /**

@@ -45,6 +45,13 @@ interface FormValues {
    * is the value — never sorted for display.
    */
   metadataProducts: string[];
+  /**
+   * ORDERED controlled-terminology package ids, e.g. `sdtmct-2024-03-29` — the CLI's
+   * `-ct` (PLAN-feature-rest-report-surface RS1). Offered only from what the server's
+   * metadata store holds (`run-options.ctPackages`); empty means "the define's CT, else
+   * the Trial Summary's". The array order is the value, as for `metadataProducts`.
+   */
+  ctPackages: string[];
   useCase: string;
   defineXmlFilename: string;
   defineVersion: string;
@@ -58,6 +65,7 @@ interface FormValues {
 const initialValues: FormValues = {
   rulesPackages: [],
   metadataProducts: [],
+  ctPackages: [],
   useCase: "",
   defineXmlFilename: "",
   defineVersion: "",
@@ -90,6 +98,7 @@ function toRequest(values: FormValues): CheckRunRequestT {
     rulesPackages: values.rulesPackages,
   };
   if (values.metadataProducts.length) req.metadataProducts = values.metadataProducts;
+  if (values.ctPackages.length) req.ctPackages = values.ctPackages;
   if (values.useCase.trim()) req.useCase = values.useCase.trim();
   if (values.defineXmlFilename.trim()) req.defineXmlFilename = values.defineXmlFilename.trim();
   if (values.defineVersion.trim()) req.defineVersion = values.defineVersion.trim();
@@ -115,6 +124,55 @@ function moveItem(items: readonly string[], index: number, delta: number): strin
   const [moved] = next.splice(index, 1);
   next.splice(target, 0, moved);
   return next;
+}
+
+/** Props for {@link ReorderList}. */
+interface ReorderListProps {
+  /** The chosen items, in their order. */
+  items: string[];
+  /** Called with the reordered list. */
+  onChange: (items: string[]) => void;
+}
+
+/**
+ * The chosen items of an ordered picker, numbered, each with a move-earlier and a
+ * move-later button (disabled at the ends). Rendered only for two or more items:
+ * a single pick has no order to change.
+ */
+function ReorderList({ items, onChange }: ReorderListProps): React.JSX.Element | null {
+  if (items.length < 2) return null;
+  return (
+    <Stack gap={2}>
+      {items.map((item, index) => (
+        <Group key={item} gap="xs" wrap="nowrap">
+          <Text size="xs" c="dimmed" w={16}>
+            {index + 1}
+          </Text>
+          <Text size="xs" style={{ flex: 1 }}>
+            {item}
+          </Text>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            aria-label={`Move ${item} earlier`}
+            disabled={index === 0}
+            onClick={() => onChange(moveItem(items, index, -1))}
+          >
+            ↑
+          </Button>
+          <Button
+            size="compact-xs"
+            variant="subtle"
+            aria-label={`Move ${item} later`}
+            disabled={index === items.length - 1}
+            onClick={() => onChange(moveItem(items, index, 1))}
+          >
+            ↓
+          </Button>
+        </Group>
+      ))}
+    </Stack>
+  );
 }
 
 /**
@@ -220,6 +278,7 @@ export function NewRunView({
   const packageNames = (runOptions?.packages ?? []).map((p) => p.name ?? "").filter(Boolean);
   const defineVersions = (runOptions?.defineVersions ?? []).filter(Boolean);
   const productOptions = (runOptions?.metadataProducts ?? []).filter(Boolean);
+  const ctOptions = (runOptions?.ctPackages ?? []).filter(Boolean);
   // Rule options carry id + description; the dropdown shows "ID — description".
   const ruleEntries = (ruleOptions?.rules ?? []).filter((r) => r.id);
   const ruleSelectData = ruleEntries.map((r) => ({
@@ -382,48 +441,37 @@ export function NewRunView({
               {...form.getInputProps("metadataProducts")}
             />
           )}
-          {form.values.metadataProducts.length > 1 && (
-            <Stack gap={2}>
-              {form.values.metadataProducts.map((product, index) => (
-                <Group key={product} gap="xs" wrap="nowrap">
-                  <Text size="xs" c="dimmed" w={16}>
-                    {index + 1}
-                  </Text>
-                  <Text size="xs" style={{ flex: 1 }}>
-                    {product}
-                  </Text>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    aria-label={`Move ${product} earlier`}
-                    disabled={index === 0}
-                    onClick={() =>
-                      form.setFieldValue(
-                        "metadataProducts",
-                        moveItem(form.values.metadataProducts, index, -1),
-                      )
-                    }
-                  >
-                    ↑
-                  </Button>
-                  <Button
-                    size="compact-xs"
-                    variant="subtle"
-                    aria-label={`Move ${product} later`}
-                    disabled={index === form.values.metadataProducts.length - 1}
-                    onClick={() =>
-                      form.setFieldValue(
-                        "metadataProducts",
-                        moveItem(form.values.metadataProducts, index, 1),
-                      )
-                    }
-                  >
-                    ↓
-                  </Button>
-                </Group>
-              ))}
-            </Stack>
-          )}
+          <ReorderList
+            items={form.values.metadataProducts}
+            onChange={(items) => form.setFieldValue("metadataProducts", items)}
+          />
+        </Stack>
+        {/*
+          RS1 (PLAN-feature-rest-report-surface, C4) — the CT Packages field, the CLI's -ct:
+          offered ONLY from what the server's metadata store holds (run-options.ctPackages,
+          in the store's sorted order), never free text — a package the store does not hold
+          would only fail the request. Ordered like the metadata products: pick order, then
+          the arrows.
+        */}
+        <Stack gap={4}>
+          <MultiSelect
+            label="CT Packages"
+            placeholder={ctOptions.length > 0 ? "Select (optional) — in order" : "None held"}
+            description={
+              ctOptions.length > 0
+                ? "Controlled-terminology packages this server's metadata store holds. Empty: the define's CT, else the Trial Summary's."
+                : "This server's metadata store holds no CT package to choose. The run takes the define's CT, else the Trial Summary's."
+            }
+            data={ctOptions}
+            disabled={ctOptions.length === 0}
+            searchable
+            clearable
+            {...form.getInputProps("ctPackages")}
+          />
+          <ReorderList
+            items={form.values.ctPackages}
+            onChange={(items) => form.setFieldValue("ctPackages", items)}
+          />
         </Stack>
         <Group grow align="flex-start">
           {useCases.length > 0 ? (

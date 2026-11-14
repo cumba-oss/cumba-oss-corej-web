@@ -7,7 +7,7 @@ describe("meta helpers", () => {
   it("getRunOptions returns the typed run options", async () => {
     const res = await getRunOptions();
     expect(res.problem).toBeUndefined();
-    expect(res.data).toEqual({ packages: [], defineVersions: [] });
+    expect(res.data).toEqual({ packages: [], defineVersions: [], ctPackages: [] });
   });
 
   it("getRunOptions maps a 500 to a problem", async () => {

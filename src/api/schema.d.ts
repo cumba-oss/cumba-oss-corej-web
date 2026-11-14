@@ -185,7 +185,7 @@ export interface paths {
         };
         /**
          * Valid values for the run form
-         * @description The selectable rule PACKAGES (short names, each with the CDISC Library standards it declares), the Define-XML version list, and the declarable CDISC Library metadata products (R4 — optional, ordered, metadata only). Plan 2 (R1/R5): a run names packages, not a standard + version, so the former standards / families / defaultFamily fields are gone.
+         * @description The selectable rule PACKAGES (short names, each with the CDISC Library standards it declares), the Define-XML version list, and the declarable CDISC Library metadata products (R4 — optional, ordered, metadata only), and the CT packages the server's metadata store holds (the run's 'ctPackages'). Plan 2 (R1/R5): a run names packages, not a standard + version, so the former standards / families / defaultFamily fields are gone.
          */
         get: operations["runOptions"];
         put?: never;
@@ -617,6 +617,8 @@ export interface components {
             datasetDomains?: string[];
             /** @description Declared CDASHIG scenarios (optional), each NAME=DOMAIN:SCENARIO, split at the first ':' (e.g. LB=LB:Central Processing): the dataset NAME is placed in the bound CDASHIG's scenario of that exact, case-sensitive name before any inference from its columns. A dataset declared twice with two scenarios, or a declaration without '=' or ':' or with a blank part, is rejected with 400; a scenario the run's CDASHIG lacks, a domain other than the dataset's, or a run that binds no CDASHIG fails the run. Empty or absent declares none. */
             cdashScenarios?: string[];
+            /** @description Controlled-terminology package ids (e.g. sdtmct-2024-03-29), in order - the CLI's -ct. When non-empty the run uses exactly these and the define's def:Standards and the Trial Summary are out of play; empty or absent keeps that default. Every id must be held by the server's metadata store (GET /api/meta/run-options lists them): with a store configured, an id it does not hold - whatever its standard - a blank id or an id named twice is rejected with 400, a check stricter than the CLI's. */
+            ctPackages?: string[];
         };
         /** @description The study's declared collected-date convention, read beside the house convention (DD-MON-YYYY, English month abbreviations) by date(x, format=...), the date predicates' format= and date_from_parts. Absent: the house convention only. A value two of the run's layouts read as two different dates is unreadable. */
         CollectedDateDeclaration: {
@@ -723,6 +725,8 @@ export interface components {
             defineVersions?: string[];
             /** @description Declarable CDISC Library metadata products, as <group>/<product> */
             metadataProducts?: string[];
+            /** @description Controlled-terminology package ids the metadata store the runs read holds, sorted - the values a run may name in 'ctPackages'; empty when no store is configured */
+            ctPackages?: string[];
         };
         /** @description A CORE rule id and its description */
         RuleOption: {
@@ -805,6 +809,12 @@ export interface components {
             message?: string;
             /** @description Outcome status (e.g. SUCCESS, SOME_ISSUES, ERROR) */
             status?: string;
+            /** @description PMDA rule id(s), sorted and comma-separated; empty when the rule has none. v2 rule metadata: absent for a run without it */
+            pmdaRuleId?: string;
+            /** @description The rule's DECLARED severity (e.g. Error, Warning), never the levels of its findings. v2 rule metadata: absent for a run without it */
+            severity?: string;
+            /** @description The key the rule's forward RELREC merge paired on (e.g. STUDYID, USUBJID, RELID); absent when the rule states none. v2 rule metadata */
+            relrecKey?: string;
         };
         JsonNode: {
             empty?: boolean;
@@ -812,12 +822,12 @@ export interface components {
             null?: boolean;
             object?: boolean;
             float?: boolean;
-            valueNode?: boolean;
-            missingNode?: boolean;
-            /** @enum {string} */
-            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
+            number?: boolean;
+            container?: boolean;
             string?: boolean;
             integralNumber?: boolean;
+            missingNode?: boolean;
+            valueNode?: boolean;
             pojo?: boolean;
             floatingPointNumber?: boolean;
             short?: boolean;
@@ -830,8 +840,8 @@ export interface components {
             textual?: boolean;
             boolean?: boolean;
             binary?: boolean;
-            container?: boolean;
-            number?: boolean;
+            /** @enum {string} */
+            nodeType?: "ARRAY" | "BINARY" | "BOOLEAN" | "MISSING" | "NULL" | "NUMBER" | "OBJECT" | "POJO" | "STRING";
             embeddedValue?: boolean;
         };
         /** @description Execution stats for one validated domain */

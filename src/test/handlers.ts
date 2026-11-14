@@ -81,6 +81,9 @@ const rules: RuleReportRowT[] = [
     fdaRuleId: "FDA0001",
     message: "USUBJID is required",
     status: "SOME_ISSUES",
+    pmdaRuleId: "SD0083",
+    severity: "Error",
+    relrecKey: "STUDYID, USUBJID, RELID",
   },
 ];
 
@@ -92,7 +95,7 @@ const report = { conformance, rules };
 
 // Empty by default so the run form falls back to free-text inputs; tests that
 // exercise the dropdowns override these with populated payloads.
-const runOptions: RunOptionsT = { packages: [], defineVersions: [] };
+const runOptions: RunOptionsT = { packages: [], defineVersions: [], ctPackages: [] };
 
 const ruleOptions: RuleOptionsT = { rules: [], useCases: [] };
 

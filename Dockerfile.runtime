@@ -1,6 +1,6 @@
 # CI runtime image for the coreJ validator SPA (PLAN-ci-snapshots-and-container-images D5, D6):
-# nginx + docker/nginx.conf + docker/20-cumba-upstream.sh + docker/25-cumba-brand.sh + the built
-# dist. nginx serves the SPA
+# nginx + docker/nginx.conf + docker/20-cumba-api-base.envsh + docker/20-cumba-upstream.sh +
+# docker/25-cumba-brand.sh + the built dist. nginx serves the SPA
 # and proxies /api (and the OpenAPI paths) to corej-rest, so the browser sees ONE origin — the
 # SPA's API client is same-origin (src/api/client.ts). No Node: the SPA was built once by the
 # workflow's build job, and the image carries the same bytes as the release zip.
@@ -37,11 +37,18 @@ COPY docker/nginx.conf /etc/nginx/templates/default.conf.template
 ENV API_UPSTREAM_URL=${API_UPSTREAM_URL} \
     API_UPSTREAM_CA_FILE=/etc/ssl/certs/ca-certificates.crt \
     BRAND=neutral \
+    API_BASE_URL="" \
     NGINX_ENVSUBST_FILTER="API_UPSTREAM_URL|API_UPSTREAM_CA_FILE|BRAND"
+# The split deployment (PLAN-feature-rest-report-surface.md RS4): API_BASE_URL=https://<corej-rest
+# origin> makes the SPA call corej-rest directly (config.js, the CSP's connect-src); empty = the
+# /api proxy below. docker/20-cumba-api-base.envsh validates it, writes config.js and appends
+# API_BASE_URL to NGINX_ENVSUBST_FILTER at start-up - the filter here is the four web repos'
+# shared one, pinned by scripts/upstream-entrypoint.test.ts (the rule editor's ruling R-F1).
 # ⚠ --chmod=0755 is load-bearing: the entrypoint IGNORES a non-executable script ("Ignoring …
 # not executable"), and an unchecked unknown BRAND would then 404 /brand/brand.css with no error;
 # an unchecked API_UPSTREAM_URL with a path would silently strip /api. 20 runs before the image's
 # 20-envsubst-on-templates.sh (the values are checked before the render), 25 after it.
+COPY --chmod=0755 docker/20-cumba-api-base.envsh /docker-entrypoint.d/20-cumba-api-base.envsh
 COPY --chmod=0755 docker/20-cumba-upstream.sh /docker-entrypoint.d/20-cumba-upstream.sh
 COPY --chmod=0755 docker/25-cumba-brand.sh /docker-entrypoint.d/25-cumba-brand.sh
 COPY image-ctx/corej-web/ /usr/share/nginx/html/

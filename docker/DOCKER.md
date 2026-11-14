@@ -84,6 +84,39 @@ trailing `/`, which would make nginx replace the `/api` prefix — a query, an e
 `API_UPSTREAM_URL=http://corej-rest:8080`); a leftover `API_UPSTREAM` stops the container with a
 message naming the new variable, so nothing proxies to the default silently.
 
+## The API on a host of its own — `API_BASE_URL`
+
+For a corej-rest that must be served under its own hostname (its own TLS, WAF or scaling): the SPA
+at `https://corej.example.com`, corej-rest at `https://corej-api.example.com`, and the browser calls
+the API **directly** (PLAN-feature-rest-report-surface.md RS4, the rule editor's mechanism).
+corej-rest carries no cookie and no session, so the two need not share a site and the browser
+sends no credentials. Every other deployment leaves `API_BASE_URL` empty, the default.
+
+`corej-web`:
+
+- `API_BASE_URL=https://corej-api.example.com` — the API's **origin**, `https://host[:port]`
+  (`http://` only for `localhost` / `127.0.0.1`: an https page cannot call plain http); a single
+  trailing `/` is stripped, any path, query or fragment, user information or control character is
+  refused. At every start [`20-cumba-api-base.envsh`](20-cumba-api-base.envsh) writes it to the
+  SPA's `config.js` and allows it in the page's CSP `connect-src`; change it and restart the
+  container, nothing is kept from an earlier start.
+- `API_UPSTREAM_URL=https://corej-api.example.com` — **required** with `API_BASE_URL`: `/api` on
+  the SPA's origin keeps working as a fallback through nginx (_The upstream_ above, CA file
+  included), and the image default `http://corej-rest:8080` names a compose service a split
+  deployment has not got — nginx would not start. The script refuses anything but `https://`
+  here.
+
+corej-rest, behind its own TLS proxy:
+
+- `COREJ_CORS_ALLOWEDORIGINS=https://corej.example.com` — the SPA's origin, exactly (several:
+  comma-separated). corej-rest then answers that origin's preflight and requests on `/api/**`
+  (GET, POST, PATCH, DELETE; no credentials). Empty — the default — registers no CORS at all.
+- ⚠ The `/api` **fallback** needs the SPA's origin in that list too: corej-rest trusts no forwarded
+  header, so a fallback POST carrying `Origin: https://corej.example.com` is a cross-origin request
+  to it, refused (`403 Invalid CORS request`) without the entry.
+
+The deploy repo's `corej-web/compose.split-origin.yaml` and its README walk through the shape.
+
 ## The brand
 
 `BRAND=<name>` in the environment of `corej-web` selects the look (`neutral` by default, `p300`

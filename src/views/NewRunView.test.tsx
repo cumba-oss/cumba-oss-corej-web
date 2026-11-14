@@ -459,6 +459,72 @@ describe("NewRunView", () => {
     expect(await findByRole("button", { name: "Move adam/adamig-1-3 later" })).toBeEnabled();
   });
 
+  // PLAN-feature-rest-report-surface RS1 (C4): the CT Packages picker is offered only from
+  // what run-options says the server's store holds, keeps the pick order (the arrows reorder
+  // it), and the request carries the list only when one is chosen.
+
+  it("offers the store's CT packages and submits them in the chosen order", async () => {
+    const user = userEvent.setup();
+    let body: CheckRunRequestT | undefined;
+    server.use(
+      http.get("/api/meta/run-options", () =>
+        HttpResponse.json({
+          packages: [{ name: "cdisc-sdtmig-3-4", standards: ["sdtmig/3-4"] }],
+          defineVersions: ["2.1.0"],
+          metadataProducts: [],
+          // The store's sorted order; the picks below invert it, then the arrows restore it.
+          ctPackages: ["adamct-2024-03-29", "sdtmct-2024-03-29"],
+        }),
+      ),
+      http.post("/api/sessions/:id/checks", async ({ request }) => {
+        body = (await request.json()) as CheckRunRequestT;
+        return HttpResponse.json({ checkRunId: "c-1" }, { status: 201 });
+      }),
+    );
+
+    const { findByRole, getByRole } = renderWithProviders(
+      <NewRunView sessionId="s-1" availableFiles={[]} />,
+    );
+    await waitFor(() => expect(getByRole("combobox", { name: /CT Packages/ })).toBeEnabled());
+    const cts = getByRole("combobox", { name: /CT Packages/ });
+    await user.click(cts);
+    await user.click(await findByRole("option", { name: "sdtmct-2024-03-29" }));
+    await user.click(await findByRole("option", { name: "adamct-2024-03-29" }));
+    expect(await findByRole("button", { name: "Move sdtmct-2024-03-29 earlier" })).toBeDisabled();
+    await user.click(getByRole("button", { name: "Move adamct-2024-03-29 earlier" }));
+
+    const packages = await findByRole("combobox", { name: /Rules packages/ });
+    await user.click(packages);
+    await user.click(await findByRole("option", { name: "cdisc-sdtmig-3-4" }));
+    await user.click(getByRole("button", { name: /start check/i }));
+
+    await waitFor(() => expect(body).toBeDefined());
+    expect(body?.ctPackages).toEqual(["adamct-2024-03-29", "sdtmct-2024-03-29"]);
+  });
+
+  it("omits ctPackages when none is chosen, and offers no free text when the store holds none", async () => {
+    const user = userEvent.setup();
+    let body: CheckRunRequestT | undefined;
+    server.use(
+      http.post("/api/sessions/:id/checks", async ({ request }) => {
+        body = (await request.json()) as CheckRunRequestT;
+        return HttpResponse.json({ checkRunId: "c-1" }, { status: 201 });
+      }),
+    );
+
+    const { getByRole, getByText } = renderWithProviders(
+      <NewRunView sessionId="s-1" availableFiles={[]} />,
+    );
+    // The default run-options hold no CT package: the picker is disabled, never a TagsInput.
+    expect(getByRole("combobox", { name: /CT Packages/ })).toBeDisabled();
+    expect(getByText(/holds no CT package to choose/)).toBeInTheDocument();
+    await user.type(getByRole("combobox", { name: /Rules packages/ }), "cdisc-sdtmig-3-4{enter}");
+    await user.click(getByRole("button", { name: /start check/i }));
+
+    await waitFor(() => expect(body).toBeDefined());
+    expect(body).not.toHaveProperty("ctPackages");
+  });
+
   it("notifies and leaves the define version empty when it can't be determined", async () => {
     server.use(
       http.get("/api/sessions/:id/files/:filename/define-version", () =>
