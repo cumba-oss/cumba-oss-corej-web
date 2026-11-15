@@ -2,7 +2,7 @@
 
 This archive is the **built** single-page CDISC validator UI: static files only, no build
 step and no Node toolchain required. Unzipping it gives you the site root (`index.html`,
-`assets/` and this README), not a wrapper directory.
+`assets/`, `THIRD-PARTY-NOTICES.txt` and this README), not a wrapper directory.
 
 Source, issues and the build: [cumba-oss-corej-web](https://github.com/cumba-oss/cumba-oss-corej-web).
 
@@ -46,6 +46,16 @@ default look with no configuration. To select another brand, **replace the conte
 with those of `brands/<name>/` (or map `/brand/` to that folder in your server). The token
 contract and how to write a brand of your own: `brands/README.md` in the source repository.
 Light/dark follows the OS, with the switch in the header.
+
+## Third-party notices
+
+The minified bundle in `assets/` carries the code of the npm packages the SPA is built from
+(React, Mantine, CodeMirror, yaml, openapi-fetch and their dependencies, and the runtime code of
+the vite / rolldown build). **`THIRD-PARTY-NOTICES.txt`**, beside `index.html`, lists each with
+its version, its declared licence and the full text of the licence files it ships, written at the
+build from the release's `package-lock.json`. Keep it with the files when you serve or copy them:
+it is a static file like the rest of the site root, so a server, and the REST jar that bundles
+this archive, publishes it too.
 
 ## Verifying this archive
 
