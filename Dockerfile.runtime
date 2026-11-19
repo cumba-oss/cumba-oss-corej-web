@@ -16,7 +16,7 @@
 #   docker build -f Dockerfile.runtime -t corej-web:local .
 #
 # Published as docker.io/p300/corej-web (README § Container image). The base image is the
-# build arg NGINX_IMAGE; CI keeps the default, Docker Hub's nginx:1.27-alpine. Ported from
+# build arg NGINX_IMAGE; CI keeps the default, Docker Hub's nginx:1.30.7-alpine. Ported from
 # cumba-oss-corej-rule-editor-web's Dockerfile.runtime — keep the two in step.
 #
 # The upstream: API_UPSTREAM_URL=http(s)://host[:port] (default http://corej-rest:8080, the compose
@@ -27,7 +27,7 @@
 # BRAND=<name> selects the folder under /usr/share/nginx/html/brands/ that nginx serves as
 # /brand/ (default neutral; p300 ships too); docker/25-cumba-brand.sh refuses to start on an
 # unknown name, naming the available ones.
-ARG NGINX_IMAGE=nginx:1.27-alpine
+ARG NGINX_IMAGE=nginx:1.30.7-alpine
 FROM ${NGINX_IMAGE}
 
 ARG API_UPSTREAM_URL=http://corej-rest:8080
